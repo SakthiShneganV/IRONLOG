@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IRONLOG — Gym Fitness Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">⛊</span>
+      <span class="brand-name">IRON<em>LOG</em></span>
+    </div>
+    <nav class="nav">
+      <button class="nav-item active" data-view="dashboard"><span class="nav-ico">◧</span>Dashboard</button>
+      <button class="nav-item" data-view="log"><span class="nav-ico">✚</span>Log Workout</button>
+      <button class="nav-item" data-view="measurements"><span class="nav-ico">◱</span>Measurements</button>
+      <button class="nav-item" data-view="goals"><span class="nav-ico">◎</span>Goals</button>
+      <button class="nav-item" data-view="progress"><span class="nav-ico">↗</span>Progress</button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="iot-pill" id="iotPill">
+        <span class="pulse-dot" id="pulseDot"></span>
+        <span id="iotHrLabel">-- bpm</span>
+      </div>
+      <p class="foot-note">Wearable link: <span id="deviceStatus">searching…</span></p>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <header class="topbar">
+      <div>
+        <p class="eyebrow" id="dateLabel">—</p>
+        <h1 id="greeting">Let's move.</h1>
+      </div>
+      <div class="topbar-right">
+        <div class="today-chip">
+          <span class="chip-label">Today's burn</span>
+          <span class="chip-value mono" id="todayCaloriesChip">0 kcal</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- SCOREBOARD STRIP -->
+    <section class="scoreboard">
+      <div class="score-tile tile-orange">
+        <span class="score-label">Calories Today</span>
+        <span class="score-value mono" id="statCalories">0</span>
+        <span class="score-unit">kcal</span>
+      </div>
+      <div class="score-tile tile-blue">
+        <span class="score-label">Heart Rate</span>
+        <span class="score-value mono" id="statHeartRate">--</span>
+        <span class="score-unit">bpm live</span>
+      </div>
+      <div class="score-tile tile-lime">
+        <span class="score-label">Sets Today</span>
+        <span class="score-value mono" id="statSets">0</span>
+        <span class="score-unit">sets</span>
+      </div>
+      <div class="score-tile tile-crimson">
+        <span class="score-label">Steps Today</span>
+        <span class="score-value mono" id="statSteps">0</span>
+        <span class="score-unit">steps</span>
+      </div>
+      <div class="score-tile tile-ghost">
+        <span class="score-label">Workouts / 7d</span>
+        <span class="score-value mono" id="statWeekWorkouts">0</span>
+        <span class="score-unit">sessions</span>
+      </div>
+    </section>
+
+    <!-- ===================== DASHBOARD VIEW ===================== -->
+    <section class="view active" id="view-dashboard">
+      <div class="grid-2">
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Goal Dials</h2>
+            <button class="link-btn" data-goto="goals">Manage goals →</button>
+          </div>
+          <div class="dials" id="goalDials">
+            <p class="empty-state">No goals yet. Set one from the Goals tab to see it tracked here.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Live Wearable Feed</h2>
+            <span class="badge" id="feedBadge">simulated</span>
+          </div>
+          <div class="iot-readout">
+            <div class="iot-metric">
+              <span class="iot-icon pulse-icon" id="bigPulseDot"></span>
+              <div>
+                <p class="iot-big mono" id="iotHrBig">-- <small>bpm</small></p>
+                <p class="iot-sub">Heart rate</p>
+              </div>
+            </div>
+            <div class="iot-metric">
+              <span class="iot-icon step-icon">◆</span>
+              <div>
+                <p class="iot-big mono" id="iotStepsBig">-- <small>steps</small></p>
+                <p class="iot-sub">Today, from device</p>
+              </div>
+            </div>
+          </div>
+          <canvas id="hrChart" height="90"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Recent Sessions</h2>
+          <button class="link-btn" data-goto="log">Log a workout →</button>
+        </div>
+        <table class="data-table" id="recentWorkoutsTable">
+          <thead>
+            <tr><th>Date</th><th>Exercise</th><th>Category</th><th>Sets × Reps</th><th>Weight</th><th>Calories</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================== LOG WORKOUT VIEW ===================== -->
+    <section class="view" id="view-log">
+      <div class="card form-card">
+        <div class="card-head"><h2>Log a Workout</h2></div>
+        <form id="workoutForm" class="grid-form">
+          <label>Exercise
+            <select id="exerciseSelect" required></select>
+          </label>
+          <label>Date
+            <input type="date" id="workoutDate" required>
+          </label>
+          <label>Sets
+            <input type="number" id="workoutSets" min="0" value="3" required>
+          </label>
+          <label>Reps per set
+            <input type="number" id="workoutReps" min="0" value="10" required>
+          </label>
+          <label>Weight used (kg)
+            <input type="number" id="workoutWeight" min="0" step="0.5" value="0">
+          </label>
+          <label>Duration (min) <span class="hint">optional — estimated if blank</span>
+            <input type="number" id="workoutDuration" min="0" step="0.5" value="">
+          </label>
+          <label class="full">Notes
+            <input type="text" id="workoutNotes" placeholder="Felt strong, increased weight...">
+          </label>
+          <div class="est-calories full">
+            Estimated burn: <strong class="mono" id="estCalories">0 kcal</strong>
+          </div>
+          <button type="submit" class="btn-primary full">Save Workout</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Workout Log</h2></div>
+        <table class="data-table" id="fullWorkoutsTable">
+          <thead>
+            <tr><th>Date</th><th>Exercise</th><th>Category</th><th>Sets × Reps</th><th>Weight</th><th>Duration</th><th>Calories</th><th></th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================== MEASUREMENTS VIEW ===================== -->
+    <section class="view" id="view-measurements">
+      <div class="card form-card">
+        <div class="card-head"><h2>Log Body Measurements</h2></div>
+        <form id="measurementForm" class="grid-form">
+          <label>Date
+            <input type="date" id="measureDate" required>
+          </label>
+          <label>Body weight (kg)
+            <input type="number" id="measureWeight" min="0" step="0.1">
+          </label>
+          <label>Body fat (%)
+            <input type="number" id="measureBodyFat" min="0" step="0.1">
+          </label>
+          <label>Chest (cm)
+            <input type="number" id="measureChest" min="0" step="0.1">
+          </label>
+          <label>Waist (cm)
+            <input type="number" id="measureWaist" min="0" step="0.1">
+          </label>
+          <label>Hips (cm)
+            <input type="number" id="measureHips" min="0" step="0.1">
+          </label>
+          <label>Arms (cm)
+            <input type="number" id="measureArms" min="0" step="0.1">
+          </label>
+          <label>Thighs (cm)
+            <input type="number" id="measureThighs" min="0" step="0.1">
+          </label>
+          <button type="submit" class="btn-primary full">Save Measurement</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Measurement History</h2></div>
+        <table class="data-table" id="measurementsTable">
+          <thead>
+            <tr><th>Date</th><th>Weight</th><th>Body Fat</th><th>Chest</th><th>Waist</th><th>Hips</th><th>Arms</th><th>Thighs</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================== GOALS VIEW ===================== -->
+    <section class="view" id="view-goals">
+      <div class="card form-card">
+        <div class="card-head"><h2>Set a Goal</h2></div>
+        <form id="goalForm" class="grid-form">
+          <label>Goal type
+            <select id="goalType" required>
+              <option value="daily_calories">Daily calorie burn</option>
+              <option value="weekly_workouts">Workouts per week</option>
+              <option value="daily_steps">Daily steps</option>
+              <option value="target_weight">Target body weight</option>
+            </select>
+          </label>
+          <label>Label
+            <input type="text" id="goalLabel" placeholder="e.g. Burn 500 kcal/day" required>
+          </label>
+          <label>Target value
+            <input type="number" id="goalTarget" min="0" step="0.1" required>
+          </label>
+          <label>Unit
+            <input type="text" id="goalUnit" placeholder="kcal, sessions, steps, kg">
+          </label>
+          <label>Deadline <span class="hint">optional</span>
+            <input type="date" id="goalDeadline">
+          </label>
+          <button type="submit" class="btn-primary full">Add Goal</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Active Goals</h2></div>
+        <div class="goals-list" id="goalsList"></div>
+      </div>
+    </section>
+
+    <!-- ===================== PROGRESS VIEW ===================== -->
+    <section class="view" id="view-progress">
+      <div class="card">
+        <div class="card-head"><h2>Body Weight Over Time</h2></div>
+        <canvas id="weightChart" height="100"></canvas>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h2>Calories Burned (Last 14 Days)</h2></div>
+          <canvas id="caloriesChart" height="120"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Sessions per Category</h2></div>
+          <canvas id="categoryChart" height="120"></canvas>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
